@@ -3,29 +3,58 @@ import { motion } from "motion/react";
 import moodyBikeAsset from "../assets/4298f1d6724ee05cbb8ca427a0471e9c.jpg";
 import { resolveAsset } from "../lib/assetHelper";
 import { PERFORMANCE_EASE, TACTILE_EASE } from "../lib/motionTokens";
+import type { TyreProduct } from "../types";
 
 interface TyreFinderProps {
+  products: TyreProduct[];
   finderPosition: string;
   finderWidth: string;
   finderProfile: string;
+  finderRim: string;
   onPositionChange: (pos: string) => void;
   onWidthChange: (w: string) => void;
   onProfileChange: (p: string) => void;
+  onRimChange: (rim: string) => void;
   onApply: () => void;
   onReset: () => void;
 }
 
 export function TyreFinder({
+  products,
   finderPosition,
   finderWidth,
   finderProfile,
+  finderRim,
   onPositionChange,
   onWidthChange,
   onProfileChange,
+  onRimChange,
   onApply,
   onReset,
 }: TyreFinderProps) {
   const finderBgPhoto = resolveAsset(["13cc2253", "4298f1d6", "swingarm", "moody"], moodyBikeAsset);
+  const optionsFor = (facet: "width" | "profile" | "rim" | "position") => {
+    const matchesSelection = (product: TyreProduct) =>
+      (facet === "position" ||
+        finderPosition === "All" ||
+        product.position === finderPosition ||
+        product.position === "Both") &&
+      (facet === "width" || finderWidth === "All" || product.width === finderWidth) &&
+      (facet === "profile" || finderProfile === "All" || product.profile === finderProfile) &&
+      (facet === "rim" || finderRim === "All" || product.rim.replace(/\D/g, "") === finderRim);
+    const values = products.filter(matchesSelection).flatMap((product) => {
+      if (facet === "position") {
+        return product.position === "Both" ? ["Front", "Rear", "Both"] : [product.position];
+      }
+      if (facet === "rim") return [product.rim.replace(/\D/g, "")];
+      return [product[facet]];
+    });
+    return Array.from(new Set(values.filter(Boolean))).sort((a, b) => Number(a) - Number(b));
+  };
+  const widthOptions = optionsFor("width");
+  const profileOptions = optionsFor("profile");
+  const rimOptions = optionsFor("rim");
+  const positionOptions = optionsFor("position");
 
   return (
     <motion.section
@@ -65,7 +94,7 @@ export function TyreFinder({
               Find Your Tyre
             </h2>
             <p className="mt-1 text-xs sm:text-sm text-neutral-400 leading-relaxed">
-              Select your motorcycle wheel dimensions to find matching genuine Vredestein stock in Selby.
+              Select available Vredestein motorcycle dimensions to match listed products.
             </p>
           </motion.div>
 
@@ -84,8 +113,9 @@ export function TyreFinder({
                 className="mt-1.5 h-11 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs sm:text-sm text-white outline-none focus:border-primary font-medium transition-colors"
               >
                 <option value="All">All Positions</option>
-                <option value="Front">Front Tyre</option>
-                <option value="Rear">Rear Tyre</option>
+                {positionOptions.map((position) => (
+                  <option key={position} value={position}>{position} Tyre</option>
+                ))}
               </select>
             </label>
 
@@ -97,10 +127,7 @@ export function TyreFinder({
                 className="mt-1.5 h-11 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs sm:text-sm text-white outline-none focus:border-primary font-medium transition-colors"
               >
                 <option value="All">All Widths</option>
-                <option value="120">120 mm (Front)</option>
-                <option value="180">180 mm (Rear)</option>
-                <option value="190">190 mm (Rear)</option>
-                <option value="200">200 mm (Rear)</option>
+                {widthOptions.map((width) => <option key={width} value={width}>{width} mm</option>)}
               </select>
             </label>
 
@@ -112,19 +139,19 @@ export function TyreFinder({
                 className="mt-1.5 h-11 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs sm:text-sm text-white outline-none focus:border-primary font-medium transition-colors"
               >
                 <option value="All">All Profiles</option>
-                <option value="50">50</option>
-                <option value="55">55</option>
-                <option value="70">70</option>
+                {profileOptions.map((profile) => <option key={profile} value={profile}>{profile}</option>)}
               </select>
             </label>
 
             <label className="text-xs font-semibold uppercase tracking-wider text-neutral-300">
               Rim Diameter
               <select
-                disabled
-                className="mt-1.5 h-11 w-full rounded-md border border-neutral-800 bg-neutral-900/60 px-3 text-xs sm:text-sm text-neutral-500 outline-none font-medium cursor-not-allowed"
+                value={finderRim}
+                onChange={(e) => onRimChange(e.target.value)}
+                className="mt-1.5 h-11 w-full rounded-md border border-neutral-700 bg-neutral-900 px-3 text-xs sm:text-sm text-white outline-none focus:border-primary font-medium transition-colors"
               >
-                <option>17" (ZR17)</option>
+                <option value="All">All rims</option>
+                {rimOptions.map((rim) => <option key={rim} value={rim}>{rim}"</option>)}
               </select>
             </label>
 
@@ -155,4 +182,3 @@ export function TyreFinder({
     </motion.section>
   );
 }
-

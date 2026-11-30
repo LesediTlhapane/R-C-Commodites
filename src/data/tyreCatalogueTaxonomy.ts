@@ -30,7 +30,7 @@ export const TYRE_BRAND_TAXONOMY: Record<string, TyreModelGroup[]> = {
       models: ["Night Dragon", "PowerCruiser"],
     },
     {
-      category: "Adventure/Dual Purpose",
+      category: "Adventure / Dual Purpose",
       models: [
         "Scorpion Trail 3",
         "Scorpion Trail 2",
@@ -55,6 +55,10 @@ export const TYRE_BRAND_TAXONOMY: Record<string, TyreModelGroup[]> = {
     {
       category: "Scooter",
       models: ["Angel Scooter", "Diablo Rosso Scooter", "Angel CiTy"],
+    },
+    {
+      category: "Mousse & Tubes",
+      models: ["Pirelli Mousse", "Tubes"],
     },
   ],
   Metzeler: [
@@ -81,7 +85,7 @@ export const TYRE_BRAND_TAXONOMY: Record<string, TyreModelGroup[]> = {
       models: ["Cruisetec", "ME888 Marathon"],
     },
     {
-      category: "Dual Purpose/Adventure",
+      category: "Dual Purpose / Adventure",
       models: ["Tourance Next 2", "Tourance Next", "Tourance", "Karoo Street", "Karoo 4", "Karoo Extreme"],
     },
     {
@@ -112,7 +116,11 @@ export const TYRE_BRAND_TAXONOMY: Record<string, TyreModelGroup[]> = {
     },
     {
       category: "Commercial & Scooter",
-      models: ["Commercial Street", "Commercial Dual", "K413 Sporty Scooter", "Kenda Scooter Misc"],
+      models: ["Commercial Street", "Commercial Dual", "K413 Sporty Scooter"],
+    },
+    {
+      category: "Scooter Misc",
+      models: [],
     },
     {
       category: "Off Road Tyres",
@@ -136,6 +144,25 @@ export const TYRE_BRAND_TAXONOMY: Record<string, TyreModelGroup[]> = {
         "Speed Racer K546/7",
       ],
     },
+    {
+      category: "UTV Utility",
+      models: ["Bearclaw K299", "Pathfinder K530"],
+    },
+    {
+      category: "Side X Side",
+      models: [
+        "Bear Claw HTR K587",
+        "K594 Big Horn",
+        "Bounty Hunter HT & ST",
+        "Executioner K538",
+      ],
+    },
+    { category: "Lawnmower & Speciality", models: [] },
+    { category: "Turf Tyres", models: [] },
+    { category: "Utility Tyres", models: [] },
+    { category: "Golf Tyres", models: [] },
+    { category: "Golf Cart Rims", models: [] },
+    { category: "Tubes", models: [] },
   ],
 };
 
@@ -149,19 +176,36 @@ export const TYRE_CATEGORIES = Array.from(
   )
 );
 
+export function normalizeTyreBrand(brand: string | null | undefined): string | null {
+  const normalized = brand?.trim();
+  if (!normalized) return null;
+  if (normalized.toLowerCase() === "metzler") return "Metzeler";
+  return TYRE_BRANDS.find((candidate) => candidate.toLowerCase() === normalized.toLowerCase()) || normalized;
+}
+
+export function normalizeTyreCategory(category: string | null | undefined): string | null {
+  const normalized = category?.trim();
+  if (!normalized) return null;
+  const key = normalized.toLowerCase().replace(/[^a-z0-9]/g, "");
+  return TYRE_CATEGORIES.find(
+    (candidate) => candidate.toLowerCase().replace(/[^a-z0-9]/g, "") === key
+  ) || normalized;
+}
+
 export function getTyreModelCategory(brand: string | null | undefined, model: string): string | null {
-  if (!brand || !model) return null;
-  const groups = TYRE_BRAND_TAXONOMY[brand];
+  const normalizedBrand = normalizeTyreBrand(brand);
+  if (!normalizedBrand || !model) return null;
+  const groups = TYRE_BRAND_TAXONOMY[normalizedBrand];
   if (!groups) return null;
-  const normalizedModel = model.trim().toLowerCase();
+  const normalize = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const normalizedModel = normalize(model);
   return (
     groups.find((group) =>
       group.models.some((candidate) => {
-        const normalizedCandidate = candidate.toLowerCase();
+        const normalizedCandidate = normalize(candidate);
         return (
           normalizedModel === normalizedCandidate ||
-          normalizedModel.includes(normalizedCandidate) ||
-          normalizedCandidate.includes(normalizedModel)
+          normalizedModel.startsWith(normalizedCandidate)
         );
       })
     )?.category || null
@@ -169,5 +213,5 @@ export function getTyreModelCategory(brand: string | null | undefined, model: st
 }
 
 export function getBrandModels(brand: string): string[] {
-  return (TYRE_BRAND_TAXONOMY[brand] || []).flatMap((group) => group.models);
+  return (TYRE_BRAND_TAXONOMY[normalizeTyreBrand(brand) || ""] || []).flatMap((group) => group.models);
 }

@@ -3,20 +3,24 @@ import type { DbProduct, TyreProduct, TyreCombo, InventoryHistoryItem, DbCombo, 
 import { tyreProducts as fallbackProducts, tyreCombos as fallbackCombos } from "../data/products";
 import { getTyreProfileImage } from "./assetHelper";
 import { generateUuid } from "./uuid";
-import { getTyreModelCategory } from "../data/tyreCatalogueTaxonomy";
+import {
+  getTyreModelCategory,
+  normalizeTyreBrand,
+  normalizeTyreCategory,
+} from "../data/tyreCatalogueTaxonomy";
 
 /**
  * Maps a database product row to the frontend TyreProduct model.
  * Preserves high-resolution imagery and parsed features.
  */
 export function mapDbProductToTyre(p: DbProduct): TyreProduct {
-  const brand = p.brand || "Vredestein";
+  const brand = normalizeTyreBrand(p.brand) || "Vredestein";
   const range = p.range || "";
   const pos = p.position || "Unknown";
 
   // Build standard size label: e.g. "120/70 ZR 17"
   const sizeType =
-    brand === "Vredestein"
+    brand === "Vredestein" && ["ST", "NS"].includes(range.toUpperCase())
       ? "ZR"
       : p.tyre_type && !["ST", "NS"].includes(p.tyre_type.toUpperCase())
       ? p.tyre_type
@@ -64,8 +68,8 @@ export function mapDbProductToTyre(p: DbProduct): TyreProduct {
     name: p.name,
     brand,
     category:
-      (p.category && p.category !== "Tyres" ? p.category : null) ||
       getTyreModelCategory(brand, p.name) ||
+      normalizeTyreCategory(p.category && p.category !== "Tyres" ? p.category : null) ||
       (brand === "Vredestein" ? (range === "NS" ? "Sport" : range === "ST" ? "Sport Touring" : "Other") : null),
     subcategory: p.subcategory || null,
     createdAt: p.created_at,

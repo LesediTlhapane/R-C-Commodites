@@ -48,6 +48,7 @@ export default function App() {
   const [finderPosition, setFinderPosition] = useState("All");
   const [finderWidth, setFinderWidth] = useState("All");
   const [finderProfile, setFinderProfile] = useState("All");
+  const [finderRim, setFinderRim] = useState("All");
 
   // Payfast gateway return/cancel state
   const [initialOrderNumber, setInitialOrderNumber] = useState<string | null>(null);
@@ -201,10 +202,24 @@ export default function App() {
   const sizeOptions = useMemo(() => {
     const set = new Set<string>();
     products.forEach((p) => {
-      if (p.size) set.add(p.size);
+      if (p.active !== false && p.size) set.add(p.size);
     });
     return ["All sizes", ...Array.from(set)];
   }, [products]);
+
+  const finderProducts = useMemo(
+    () =>
+      products.filter(
+        (product) =>
+          product.active !== false &&
+          product.brand?.toLowerCase() === "vredestein" &&
+          ["ST", "NS"].includes(product.range.toUpperCase()) &&
+          ["Front", "Rear", "Both"].includes(product.position) &&
+          (product.productType || "tyre").toLowerCase() === "tyre" &&
+          Boolean(product.width && product.profile && product.rim)
+      ),
+    [products]
+  );
 
   const totalCartCount = useMemo(
     () => cartItems.reduce((acc, item) => acc + item.quantity, 0),
@@ -373,13 +388,18 @@ export default function App() {
   };
 
   const handleApplyFinder = () => {
-    if (finderWidth !== "All" && finderProfile !== "All") {
-      const targetSize = `${finderWidth}/${finderProfile} ZR 17`;
-      const match = sizeOptions.includes(targetSize);
-      if (match) {
-        setSelectedSize(targetSize);
-      }
-    }
+    if (finderWidth !== "All" && finderProfile !== "All" && finderRim !== "All") {
+      const match = finderProducts.find(
+        (product) =>
+          product.width === finderWidth &&
+          product.profile === finderProfile &&
+          product.rim.replace(/\D/g, "") === finderRim &&
+          (finderPosition === "All" ||
+            product.position === finderPosition ||
+            product.position === "Both")
+      );
+      setSelectedSize(match?.size || "All sizes");
+    } else setSelectedSize("All sizes");
     if (finderPosition !== "All") {
       setSelectedPosition(finderPosition);
     } else {
@@ -392,6 +412,7 @@ export default function App() {
     setFinderPosition("All");
     setFinderWidth("All");
     setFinderProfile("All");
+    setFinderRim("All");
     setSelectedSize("All sizes");
     setSelectedPosition("All");
   };
@@ -463,12 +484,15 @@ export default function App() {
 
         {/* 2. Tyre Finder Section */}
         <TyreFinder
+          products={finderProducts}
           finderPosition={finderPosition}
           finderWidth={finderWidth}
           finderProfile={finderProfile}
+          finderRim={finderRim}
           onPositionChange={setFinderPosition}
           onWidthChange={setFinderWidth}
           onProfileChange={setFinderProfile}
+          onRimChange={setFinderRim}
           onApply={handleApplyFinder}
           onReset={handleResetFinder}
         />

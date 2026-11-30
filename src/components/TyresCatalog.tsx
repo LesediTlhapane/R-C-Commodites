@@ -11,7 +11,7 @@ import {
   X,
 } from "lucide-react";
 import type { Range, TyreProduct } from "../types";
-import { TYRE_BRAND_TAXONOMY } from "../data/tyreCatalogueTaxonomy";
+import { TYRE_BRAND_TAXONOMY, TYRE_CATEGORIES } from "../data/tyreCatalogueTaxonomy";
 import { ShopButton } from "./ShopButton";
 
 type SortOption = "relevance" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "newest";
@@ -173,7 +173,11 @@ export function TyresCatalog({
     [brandOptions]
   );
   const categoryOptions = useMemo(
-    () => unique(availableProducts.map((product) => product.category || "Other")).sort(),
+    () =>
+      unique([
+        ...TYRE_CATEGORIES,
+        ...availableProducts.map((product) => product.category || "Other"),
+      ]).sort(),
     [availableProducts]
   );
   const optionsFor = (facet: Facet): string[] => {
@@ -194,7 +198,7 @@ export function TyresCatalog({
       case "position":
         return unique(facetProducts.flatMap((product) => (product.position === "Both" ? ["Front", "Rear", "Both"] : [product.position])));
       case "category":
-        return unique(facetProducts.map((product) => product.category || "Other")).sort();
+        return categoryOptions;
     }
   };
 
@@ -281,20 +285,23 @@ export function TyresCatalog({
                   <p className="px-1 py-2 text-xs text-foreground-muted">No matching options.</p>
                 ) : options.map((option) => {
                   const count = countFor(facet, option);
-                  const unavailableBrand = facet === "brand" && count === 0;
+                  const unavailableOption =
+                    (facet === "brand" || facet === "category") &&
+                    count === 0 &&
+                    filters[facet] !== option;
                   return (
                     <label
                       key={option}
                       className={`flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs ${
-                        unavailableBrand ? "cursor-not-allowed text-foreground-muted/60" : "cursor-pointer text-foreground hover:bg-surface-soft"
+                        unavailableOption ? "cursor-not-allowed text-foreground-muted/60" : "cursor-pointer text-foreground hover:bg-surface-soft"
                       }`}
-                      title={unavailableBrand ? "No products from this brand are currently listed." : undefined}
+                      title={unavailableOption ? "No matching products are currently listed." : undefined}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <input
                           type="checkbox"
                           checked={facet === "position" ? selectedPosition === option : filters[facet] === option}
-                          disabled={unavailableBrand}
+                          disabled={unavailableOption}
                           onChange={() => selectFacet(facet, option)}
                           className="size-3.5 accent-primary"
                         />
@@ -409,8 +416,13 @@ export function TyresCatalog({
               type="button"
               key={category}
               onClick={() => selectFacet("category", category)}
+              disabled={countFor("category", category) === 0 && filters.category !== category}
               className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide ${
-                filters.category === category ? "border-primary bg-primary text-white" : "border-border bg-card text-foreground hover:border-primary"
+                filters.category === category
+                  ? "border-primary bg-primary text-white"
+                  : countFor("category", category) > 0
+                  ? "border-border bg-card text-foreground hover:border-primary"
+                  : "cursor-not-allowed border-border/60 bg-surface-soft text-foreground-muted"
               }`}
             >
               {category} ({countFor("category", category)})

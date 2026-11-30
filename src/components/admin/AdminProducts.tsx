@@ -37,6 +37,8 @@ import {
   getTyreModelCategory,
   TYRE_BRANDS,
   TYRE_CATEGORIES,
+  normalizeTyreBrand,
+  normalizeTyreCategory,
 } from "../../data/tyreCatalogueTaxonomy";
 
 export function AdminProducts() {
@@ -74,7 +76,7 @@ export function AdminProducts() {
     category: "",
     subcategory: "",
     product_type: "tyre",
-    position: "Front",
+    position: "",
     width: "",
     profile: "",
     rim: "",
@@ -214,7 +216,7 @@ export function AdminProducts() {
       category: "",
       subcategory: "",
       product_type: "tyre",
-      position: "Front",
+      position: "",
       width: "",
       profile: "",
       rim: "",
@@ -236,15 +238,15 @@ export function AdminProducts() {
     setImagePreview(p.image_url || null);
     setFormData({
       name: p.name,
-      brand: p.brand || "Vredestein",
+      brand: normalizeTyreBrand(p.brand) || "Vredestein",
       range: p.range || "ST",
       category:
-        (p.category && p.category !== "Tyres" ? p.category : null) ||
         getTyreModelCategory(p.brand || "Vredestein", p.name) ||
+        normalizeTyreCategory(p.category && p.category !== "Tyres" ? p.category : null) ||
         "",
       subcategory: p.subcategory || "",
       product_type: p.product_type || "tyre",
-      position: p.position || "Front",
+      position: p.position || "",
       width: p.width ? String(p.width) : "",
       profile: p.profile ? String(p.profile) : "",
       rim: p.rim ? String(p.rim) : "",
@@ -296,7 +298,7 @@ export function AdminProducts() {
         category: formData.category.trim() || "Tyres",
         subcategory: formData.subcategory.trim() || null,
         product_type: formData.product_type,
-        position: formData.position,
+        position: formData.position || null,
         width: formData.width ? Number(formData.width) : null,
         profile: formData.profile ? Number(formData.profile) : null,
         rim: formData.rim ? Number(formData.rim) : null,
@@ -630,6 +632,7 @@ export function AdminProducts() {
           <option value="All">All Positions</option>
           <option value="Front">Front</option>
           <option value="Rear">Rear</option>
+          <option value="Both">Both</option>
         </select>
 
         {/* Stock status filter */}
@@ -957,7 +960,10 @@ export function AdminProducts() {
                     list="admin-product-brands"
                   />
                   <datalist id="admin-product-brands">
-                    {Array.from(new Set([...TYRE_BRANDS, ...products.map((product) => product.brand).filter(Boolean)]))
+                    {Array.from(new Set([
+                      ...TYRE_BRANDS,
+                      ...products.map((product) => normalizeTyreBrand(product.brand)).filter((brand): brand is string => Boolean(brand)),
+                    ]))
                       .sort()
                       .map((brand) => <option key={brand} value={brand} />)}
                   </datalist>
@@ -980,7 +986,9 @@ export function AdminProducts() {
                   <datalist id="admin-product-categories">
                     {Array.from(new Set([
                       ...TYRE_CATEGORIES,
-                      ...products.map((product) => product.category).filter((category): category is string => Boolean(category)),
+                      ...products
+                        .map((product) => normalizeTyreCategory(product.category))
+                        .filter((category): category is string => Boolean(category)),
                     ])).sort().map((category) => <option key={category} value={category} />)}
                   </datalist>
                 </div>
@@ -1038,6 +1046,7 @@ export function AdminProducts() {
                     onChange={(e) => setFormData({ ...formData, position: e.target.value })}
                     className="w-full rounded-lg border border-neutral-800 bg-neutral-950 px-3.5 py-2.5 text-sm text-white outline-none focus:border-primary font-medium"
                   >
+                    <option value="">Not specified / not applicable</option>
                     <option value="Front">Front</option>
                     <option value="Rear">Rear</option>
                     <option value="Both">Both</option>
