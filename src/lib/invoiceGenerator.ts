@@ -22,14 +22,14 @@ export const OFFICIAL_BUSINESS_INFO: BusinessInfo = {
   tradingAs: "R&C Commodities (Pty) Ltd",
   companyRegistration: "", // Not fabricated; left blank per instructions
   vatNumber: "", // Not fabricated; only populated if officially registered for VAT
-  email: "orders@rc-commodities.co.za",
+  email: "enquiries@bikesharp.co.za",
   phone: "+27 83 227 3237",
   phoneSecondary: "+27 83 467 1394",
   address: "Selby Industrial Area",
   city: "Johannesburg, Gauteng",
   postalCode: "2001",
   country: "South Africa",
-  website: "www.rc-commodities.co.za",
+  website: "www.bikesharp.co.za",
 };
 
 export const OFFICIAL_BANK_DETAILS = {
@@ -61,7 +61,7 @@ async function addInvoiceLogo(
  * Generates an official publication-quality A4 PDF invoice document for a placed order.
  * In compliance with Section 20(4) of the South African VAT Act:
  * Only labeled "TAX INVOICE" if the business has an official VAT registration number configured.
- * Otherwise accurately labeled "COMMERCIAL INVOICE" with zero VAT disclosure.
+ * Otherwise accurately labeled " INVOICE" with zero VAT disclosure.
  */
 export async function generateInvoicePdf(
   order: DbOrder,
@@ -87,7 +87,7 @@ export async function generateInvoicePdf(
   const boxBg = [248, 250, 252]; // slate-50
 
   const isVatRegistered = Boolean(businessInfo.vatNumber && businessInfo.vatNumber.trim());
-  const invoiceTitle = isVatRegistered ? "TAX INVOICE" : "COMMERCIAL INVOICE";
+  const invoiceTitle = isVatRegistered ? "TAX INVOICE" : "INVOICE";
   const isPaid = order.payment_status === "paid";
 
   let y = margin;
@@ -368,7 +368,7 @@ export async function generateInvoicePdf(
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
   doc.text("R&C Commodities — Motorcycle Tyres, Workshop Logistics & Paddock Gear", margin, footerY);
   doc.text(
-    isVatRegistered ? "Tax Invoice · Retain for records" : "Commercial Invoice / Proof of Payment",
+    isVatRegistered ? "Tax Invoice · Retain for records" : " Invoice / Proof of Payment",
     pageWidth - margin,
     footerY,
     { align: "right" }
