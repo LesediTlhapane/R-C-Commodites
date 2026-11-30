@@ -11,7 +11,13 @@ import {
   X,
 } from "lucide-react";
 import type { Range, TyreProduct } from "../types";
-import { TYRE_BRAND_TAXONOMY, TYRE_CATEGORIES } from "../data/tyreCatalogueTaxonomy";
+import {
+  getBrandModels,
+  normalizeTyreBrand,
+  TYRE_BRAND_TAXONOMY,
+  TYRE_CATEGORIES,
+} from "../data/tyreCatalogueTaxonomy";
+import { getTyreModelImage } from "../lib/assetHelper";
 import { ShopButton } from "./ShopButton";
 
 type SortOption = "relevance" | "name-asc" | "name-desc" | "price-asc" | "price-desc" | "newest";
@@ -57,6 +63,33 @@ function unique(values: Array<string | null | undefined>): string[] {
   return Array.from(new Set(values.map((value) => value?.trim()).filter((value): value is string => Boolean(value))));
 }
 
+function normalizeModel(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
+
+function catalogueModelCount(brand?: string, category?: string): number {
+  return Object.entries(TYRE_BRAND_TAXONOMY).reduce(
+    (total, [catalogueBrand, groups]) =>
+      total +
+      groups
+        .filter((group) => !category || group.category.toLowerCase() === category.toLowerCase())
+        .filter(
+          () =>
+            !brand ||
+            normalizeTyreBrand(catalogueBrand) === normalizeTyreBrand(brand)
+        )
+        .reduce((count, group) => count + group.models.length, 0),
+    0
+  );
+}
+
+function getCatalogueModel(product: TyreProduct): string {
+  const normalizedName = normalizeModel(product.name);
+  return getBrandModels(product.brand || "")
+    .filter((model) => normalizedName.startsWith(normalizeModel(model)))
+    .sort((left, right) => normalizeModel(right).length - normalizeModel(left).length)[0] || product.name;
+}
+
 function formatZar(price: number): string {
   return new Intl.NumberFormat("en-ZA", {
     style: "currency",
@@ -71,7 +104,7 @@ function matchesFacet(product: TyreProduct, facet: Facet, value: string): boolea
     case "brand":
       return (product.brand || "Vredestein").toLowerCase() === value.toLowerCase();
     case "model":
-      return product.name.toLowerCase() === value.toLowerCase();
+      return normalizeModel(getCatalogueModel(product)) === normalizeModel(value);
     case "width":
       return product.width === value;
     case "profile":
@@ -161,7 +194,11 @@ export function TyresCatalog({
   }, [matchingProducts, sort]);
 
   const brandOptions = useMemo(
-    () => unique(availableProducts.map((product) => product.brand || "Vredestein")).sort((a, b) => a.localeCompare(b)),
+    () =>
+      unique([
+        ...Object.keys(TYRE_BRAND_TAXONOMY),
+        ...availableProducts.map((product) => product.brand || "Vredestein"),
+      ]).sort((a, b) => a.localeCompare(b)),
     [availableProducts]
   );
   const brandNavigationOptions = useMemo(
@@ -185,8 +222,24 @@ export function TyresCatalog({
     switch (facet) {
       case "brand":
         return brandOptions;
-      case "model":
-        return unique(facetProducts.map((product) => product.name)).sort();
+      case "model": {
+        const selectedBrand = filters.brand;
+        const selectedCategory = filters.category;
+        const catalogueModels = selectedBrand || selectedCategory
+          ? Object.entries(TYRE_BRAND_TAXONOMY).flatMap(([brand, groups]) =>
+              groups
+                .filter((group) => !selectedCategory || group.category.toLowerCase() === selectedCategory.toLowerCase())
+                .flatMap((group) =>
+                  group.models
+                  .filter(() => !selectedBrand || normalizeTyreBrand(brand) === normalizeTyreBrand(selectedBrand))
+                )
+            )
+          : [];
+        return unique([
+          ...facetProducts.map((product) => getCatalogueModel(product)),
+          ...catalogueModels,
+        ]).sort();
+      }
       case "width":
         return unique(facetProducts.map((product) => product.width)).sort((a, b) => Number(a) - Number(b));
       case "profile":
@@ -216,21 +269,38 @@ export function TyresCatalog({
     ).length;
 
   const categories = optionsFor("category");
-  const brandsWithVerifiedStock = useMemo(
-    () =>
-      new Set(
-        availableProducts
-          .filter(
-            (product) =>
-              product.stockVerified &&
-              product.stockQuantity !== null &&
-              product.stockQuantity !== undefined &&
-              product.stockQuantity > 0
-          )
-          .map((product) => product.brand || "Vredestein")
-      ),
-    [availableProducts]
-  );
+  const selectedCatalogueModels = useMemo(() => {
+    if (
+      (!filters.brand && !filters.category && !filters.model) ||
+      range !== "All" ||
+      selectedSize !== "All sizes" ||
+      selectedPosition !== "All" ||
+      filters.width ||
+      filters.profile ||
+      filters.rim
+    ) {
+      return [];
+    }
+
+    const listedModelKeys = new Set(
+      availableProducts.map(
+        (product) =>
+          `${normalizeTyreBrand(product.brand || "Vredestein")}|${normalizeModel(getCatalogueModel(product))}`
+      )
+    );
+
+    return Object.entries(TYRE_BRAND_TAXONOMY).flatMap(([brand, groups]) =>
+      groups
+        .filter((group) => !filters.category || group.category.toLowerCase() === filters.category.toLowerCase())
+        .flatMap((group) =>
+          group.models
+            .filter((model) => (!filters.brand || normalizeTyreBrand(brand) === normalizeTyreBrand(filters.brand)))
+            .filter((model) => (!filters.model || normalizeModel(model) === normalizeModel(filters.model)))
+            .filter((model) => !listedModelKeys.has(`${normalizeTyreBrand(brand)}|${normalizeModel(model)}`))
+            .map((model) => ({ brand, category: group.category, model }))
+        )
+    );
+  }, [availableProducts, filters, range, selectedSize, selectedPosition]);
   const activeFilters = [
     ...(range !== "All" ? [{ label: `Range: ${range}`, clear: () => onSelectRange("All") }] : []),
     ...(selectedSize !== "All sizes" ? [{ label: `Size: ${selectedSize}`, clear: () => onSelectSize("All sizes") }] : []),
@@ -288,6 +358,10 @@ export function TyresCatalog({
                   const unavailableOption =
                     (facet === "brand" || facet === "category") &&
                     count === 0 &&
+                    catalogueModelCount(
+                      facet === "brand" ? option : filters.brand || undefined,
+                      facet === "category" ? option : filters.category || undefined
+                    ) === 0 &&
                     filters[facet] !== option;
                   return (
                     <label
@@ -295,7 +369,7 @@ export function TyresCatalog({
                       className={`flex items-center justify-between gap-2 rounded-md px-1.5 py-1 text-xs ${
                         unavailableOption ? "cursor-not-allowed text-foreground-muted/60" : "cursor-pointer text-foreground hover:bg-surface-soft"
                       }`}
-                      title={unavailableOption ? "No matching products are currently listed." : undefined}
+                      title={unavailableOption ? "No product records or catalogue models are available for this option." : undefined}
                     >
                       <span className="flex min-w-0 items-center gap-2">
                         <input
@@ -365,27 +439,31 @@ export function TyresCatalog({
           <span className="ml-2 opacity-75">{countFor("brand", "")}</span>
         </button>
         {brandNavigationOptions.map((brand) => {
-          const hasProducts = brandOptions.includes(brand);
+          const hasProducts = availableProducts.some(
+            (product) => normalizeTyreBrand(product.brand || "Vredestein") === normalizeTyreBrand(brand)
+          );
+          const modelCount = catalogueModelCount(brand);
+          const hasCatalogueModels = modelCount > 0;
           return (
             <button
               type="button"
               key={brand}
               onClick={() => selectFacet("brand", brand)}
               aria-pressed={filters.brand === brand}
-              disabled={!hasProducts}
-              title={!hasProducts ? "No products from this brand are currently listed." : undefined}
+              disabled={!hasProducts && !hasCatalogueModels}
+              title={!hasProducts && !hasCatalogueModels ? "No products or catalogue models are listed for this brand." : undefined}
               className={`shrink-0 rounded-lg border px-4 py-2.5 text-left text-xs font-bold uppercase tracking-wide transition-colors ${
                 filters.brand === brand
                   ? "border-primary bg-primary text-white"
-                  : hasProducts
+                  : hasProducts || hasCatalogueModels
                   ? "border-border bg-card text-foreground hover:border-primary"
                   : "cursor-not-allowed border-border/60 bg-surface-soft text-foreground-muted"
               }`}
             >
               <span className="block">{brand}</span>
               <span className="mt-1 block text-[9px] font-semibold normal-case tracking-normal opacity-75">
-                {!hasProducts || !brandsWithVerifiedStock.has(brand)
-                  ? "Coming soon"
+                {!hasProducts
+                  ? `${modelCount} models · no inventory`
                   : `${inStockCountFor(brand)} in stock · ${countFor("brand", brand)} products`}
               </span>
             </button>
@@ -416,16 +494,24 @@ export function TyresCatalog({
               type="button"
               key={category}
               onClick={() => selectFacet("category", category)}
-              disabled={countFor("category", category) === 0 && filters.category !== category}
+              disabled={
+                countFor("category", category) === 0 &&
+                catalogueModelCount(filters.brand || undefined, category) === 0 &&
+                filters.category !== category
+              }
               className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold uppercase tracking-wide ${
                 filters.category === category
                   ? "border-primary bg-primary text-white"
-                  : countFor("category", category) > 0
+                  : countFor("category", category) > 0 ||
+                    catalogueModelCount(filters.brand || undefined, category) > 0
                   ? "border-border bg-card text-foreground hover:border-primary"
                   : "cursor-not-allowed border-border/60 bg-surface-soft text-foreground-muted"
               }`}
             >
-              {category} ({countFor("category", category)})
+              {category} ({countFor("category", category)} products
+              {countFor("category", category) === 0 && catalogueModelCount(filters.brand || undefined, category) > 0
+                ? ` · ${catalogueModelCount(filters.brand || undefined, category)} models`
+                : ""})
             </button>
           ))}
         </nav>
@@ -515,8 +601,16 @@ export function TyresCatalog({
 
           {sortedProducts.length === 0 ? (
             <div className="rounded-2xl border border-dashed border-border bg-card p-10 text-center sm:p-14">
-              <p className="font-display text-xl uppercase text-foreground">No tyres match these filters</p>
-              <p className="mt-2 text-sm text-foreground-muted">Clear one or more filters to see available products.</p>
+              <p className="font-display text-xl uppercase text-foreground">
+                {selectedCatalogueModels.length > 0
+                  ? "No inventory products listed for this selection"
+                  : "No tyres match these filters"}
+              </p>
+              <p className="mt-2 text-sm text-foreground-muted">
+                {selectedCatalogueModels.length > 0
+                  ? "The catalogue models below are reference-only. They have no product price, fitment or stock record."
+                  : "Clear one or more filters to see available products."}
+              </p>
               <button
                 type="button"
                 onClick={clearAll}
@@ -604,6 +698,48 @@ export function TyresCatalog({
                 </article>
               ))}
             </div>
+          )}
+
+          {selectedCatalogueModels.length > 0 && (
+            <section className="mt-6" aria-label="Catalogue models without inventory">
+              <div className="mb-3">
+                <h3 className="font-display text-lg uppercase text-foreground">Catalogue models</h3>
+                <p className="text-xs text-foreground-muted">
+                  Reference models only — not purchasable inventory. Contact us to enquire about availability.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+                {selectedCatalogueModels.map(({ brand, category, model }) => {
+                  const image = getTyreModelImage(brand, model);
+                  return (
+                    <article
+                      key={`${brand}-${category}-${model}`}
+                      className="overflow-hidden rounded-xl border border-border bg-card"
+                    >
+                      <div className="grid aspect-[5/3] place-items-center bg-surface-soft">
+                        {image ? (
+                          <img src={image} alt={`${brand} ${model}`} className="h-full w-full object-contain p-5" />
+                        ) : (
+                          <div className="flex flex-col items-center gap-2 text-foreground-muted">
+                            <ImageOff size={28} strokeWidth={1.4} />
+                            <span className="text-[10px] font-bold uppercase">Image not available</span>
+                          </div>
+                        )}
+                      </div>
+                      <div className="p-3.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-foreground-muted">
+                          {brand} · {category}
+                        </p>
+                        <h4 className="mt-1 font-display text-sm uppercase text-foreground">{model}</h4>
+                        <span className="mt-3 inline-flex rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-[9px] font-bold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                          Catalogue only · not in inventory
+                        </span>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
           )}
         </div>
       </div>

@@ -1,7 +1,7 @@
 import { supabase, isSupabaseConfigured } from "./supabase";
 import type { DbProduct, TyreProduct, TyreCombo, InventoryHistoryItem, DbCombo, DbAccessory, AccessoryItem } from "../types";
 import { tyreProducts as fallbackProducts, tyreCombos as fallbackCombos } from "../data/products";
-import { getTyreProfileImage } from "./assetHelper";
+import { getTyreModelImage, getTyreProfileImage } from "./assetHelper";
 import { generateUuid } from "./uuid";
 import {
   getTyreModelCategory,
@@ -55,7 +55,8 @@ export function mapDbProductToTyre(p: DbProduct): TyreProduct {
             (fp.width === String(p.width) || fp.size.includes(String(p.width)))
         )
       : undefined;
-  const baseImg = p.image_url || matchingFallback?.image || "";
+  const catalogueImage = getTyreModelImage(brand, p.name);
+  const baseImg = p.image_url || matchingFallback?.image || catalogueImage;
   const image =
     brand === "Vredestein" && (range === "NS" || range === "ST")
       ? getTyreProfileImage(size, range, baseImg || fallbackProducts[0].image)
@@ -236,6 +237,11 @@ export async function createProduct(
 
   if (error) {
     const details = error.details ? ` (${error.details})` : error.hint ? ` (${error.hint})` : "";
+    if (error.code === "42501") {
+      throw new Error(
+        "Supabase denied product creation under row-level security. Sign in with an account that has role='admin' in public.user_roles, and verify that the 'Admins can insert products' policy is installed. The application cannot bypass this database policy."
+      );
+    }
     throw new Error(`Failed to create product: ${error.message}${details}`);
   }
 

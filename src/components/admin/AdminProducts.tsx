@@ -35,11 +35,15 @@ import type { DbProduct, InventoryHistoryItem } from "../../types";
 import {
   getBrandModels,
   getTyreModelCategory,
+  TYRE_BRAND_TAXONOMY,
   TYRE_BRANDS,
   TYRE_CATEGORIES,
   normalizeTyreBrand,
   normalizeTyreCategory,
 } from "../../data/tyreCatalogueTaxonomy";
+import { getTyreModelImage } from "../../lib/assetHelper";
+
+const normalizeCatalogueLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
 export function AdminProducts() {
   const [products, setProducts] = useState<DbProduct[]>([]);
@@ -88,6 +92,11 @@ export function AdminProducts() {
     image_url: "",
     active: true,
   });
+  const automaticImagePreview = useMemo(
+    () => getTyreModelImage(formData.brand, formData.name),
+    [formData.brand, formData.name]
+  );
+  const displayedImagePreview = imagePreview || automaticImagePreview || null;
 
   // Inline Quick Stock Edit state
   const [quickStockId, setQuickStockId] = useState<string | null>(null);
@@ -206,14 +215,20 @@ export function AdminProducts() {
   };
 
   // Open modal for Create
-  const handleOpenCreate = () => {
+  const handleOpenCreate = (preset?: { brand: string; category: string; model: string }) => {
     setEditingProduct(null);
     setImagePreview(null);
     setFormData({
-      name: "",
-      brand: "Vredestein",
-      range: "ST",
-      category: "",
+      name: preset?.model || "",
+      brand: preset?.brand || "Vredestein",
+      range: preset
+        ? preset.brand === "Vredestein" && preset.model.toLowerCase().includes("ns")
+          ? "NS"
+          : preset.brand === "Vredestein"
+            ? "ST"
+            : ""
+        : "ST",
+      category: preset?.category || "",
       subcategory: "",
       product_type: "tyre",
       position: "",
@@ -269,9 +284,29 @@ export function AdminProducts() {
       setErrorMessage("Product name is required.");
       return;
     }
-    if (!formData.price || !Number.isFinite(Number(formData.price)) || Number(formData.price) < 0) {
+    if (!formData.brand.trim()) {
+      setErrorMessage("Product brand is required.");
+      return;
+    }
+    if (!formData.category.trim()) {
+      setErrorMessage("Product category is required.");
+      return;
+    }
+    if (
+      formData.price.trim() === "" ||
+      !Number.isFinite(Number(formData.price)) ||
+      Number(formData.price) < 0
+    ) {
       setErrorMessage("Please enter a valid selling price.");
       return;
+    }
+    if (formData.image_url.trim()) {
+      try {
+        new URL(formData.image_url.trim());
+      } catch {
+        setErrorMessage("Product image URL must be a valid URL.");
+        return;
+      }
     }
 
     const stockText = formData.stock_quantity.trim();
@@ -487,6 +522,37 @@ export function AdminProducts() {
   const totalVerifiedStock = products.reduce((acc, p) => (p.stock_verified ? acc + (p.stock_quantity || 0) : acc), 0);
   const unverifiedCount = products.filter((p) => !p.stock_verified).length;
   const outOfStockCount = products.filter((p) => p.stock_verified && p.stock_quantity === 0).length;
+  const missingCatalogueModels = useMemo(() => {
+    const listedModels = new Set<string>();
+
+    products.forEach((product) => {
+      const brand = normalizeTyreBrand(product.brand);
+      if (!brand) return;
+
+      const productName = normalizeCatalogueLabel(product.name);
+      const matchingModel = getBrandModels(brand)
+        .filter((model) => productName.includes(normalizeCatalogueLabel(model)))
+        .sort(
+          (left, right) =>
+            normalizeCatalogueLabel(right).length - normalizeCatalogueLabel(left).length
+        )[0];
+
+      if (matchingModel) {
+        listedModels.add(`${brand}|${normalizeCatalogueLabel(matchingModel)}`);
+      }
+    });
+
+    return Object.entries(TYRE_BRAND_TAXONOMY).flatMap(([brand, groups]) =>
+      groups.flatMap((group) =>
+        group.models
+          .filter(
+            (model) =>
+              !listedModels.has(`${brand}|${normalizeCatalogueLabel(model)}`)
+          )
+          .map((model) => ({ brand, category: group.category, model }))
+      )
+    );
+  }, [products]);
 
   return (
     <div className="space-y-6">
@@ -514,7 +580,7 @@ export function AdminProducts() {
             Sync
           </button>
           <button
-            onClick={handleOpenCreate}
+            onClick={() => handleOpenCreate()}
             className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-primary-hover shadow-lg transition-all active:scale-95 cursor-pointer"
           >
             <Plus size={16} /> Add Product
@@ -595,6 +661,57 @@ export function AdminProducts() {
           <span className="text-[11px] text-neutral-400">Zero stock verified</span>
         </div>
       </div>
+
+      <details className="overflow-hidden rounded-xl border border-neutral-800 bg-neutral-900/90">
+        <summary className="cursor-pointer px-4 py-3 text-sm font-bold text-white marker:text-primary">
+          Catalogue models without an inventory record
+          <span className="ml-2 text-xs font-semibold text-amber-300">
+            {missingCatalogueModels.length} models
+          </span>
+        </summary>
+        <div className="border-t border-neutral-800 p-4">
+          <p className="mb-4 text-xs leading-relaxed text-neutral-400">
+            These are catalogue references only, not products or stock. Select a model to prepare an
+            inventory record, then enter its verified fitment, price, stock and availability before saving.
+          </p>
+          {missingCatalogueModels.length === 0 ? (
+            <p className="text-sm text-emerald-300">Every taxonomy model has at least one product record.</p>
+          ) : (
+            <div className="grid max-h-[28rem] gap-2 overflow-y-auto sm:grid-cols-2 xl:grid-cols-3">
+              {missingCatalogueModels.map((item) => {
+                const image = getTyreModelImage(item.brand, item.model);
+                return (
+                  <div
+                    key={`${item.brand}-${item.category}-${item.model}`}
+                    className="flex min-w-0 items-center gap-3 rounded-lg border border-neutral-800 bg-neutral-950/70 p-2.5"
+                  >
+                    {image ? (
+                      <img
+                        src={image}
+                        alt=""
+                        className="size-12 shrink-0 rounded-md bg-neutral-900 object-contain p-1"
+                      />
+                    ) : (
+                      <div className="size-12 shrink-0 rounded-md bg-neutral-900" aria-hidden="true" />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-xs font-bold text-white">{item.model}</p>
+                      <p className="truncate text-[10px] text-neutral-400">{item.brand} · {item.category}</p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleOpenCreate(item)}
+                      className="shrink-0 rounded-md border border-primary/40 px-2 py-1.5 text-[10px] font-bold text-primary hover:bg-primary/10"
+                    >
+                      Set up
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      </details>
 
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row gap-3 rounded-xl border border-neutral-800 bg-neutral-900/90 backdrop-blur-sm p-4">
@@ -682,6 +799,7 @@ export function AdminProducts() {
               ) : (
                 filteredProducts.map((p) => {
                   const isQuickEditing = quickStockId === p.id;
+                  const productImage = p.image_url || getTyreModelImage(p.brand, p.name);
                   const sizeType =
                     p.brand?.toLowerCase() === "vredestein"
                       ? "ZR "
@@ -724,6 +842,13 @@ export function AdminProducts() {
                       {/* Name & Brand */}
                       <td className="py-3.5 px-4 font-semibold text-white">
                         <div className="flex items-center gap-2">
+                          {productImage && (
+                            <img
+                              src={productImage}
+                              alt=""
+                              className="size-10 shrink-0 rounded-md bg-neutral-950 object-contain p-1"
+                            />
+                          )}
                           <span
                             className={`rounded px-1.5 py-0.5 text-[10px] font-black uppercase ${
                               p.range === "NS" ? "bg-primary text-white" : "bg-neutral-700 text-white"
@@ -919,7 +1044,17 @@ export function AdminProducts() {
             </div>
 
             {/* Form */}
-            <form onSubmit={handleSaveModal} className="mt-6 space-y-4">
+            {errorMessage && (
+              <div
+                role="alert"
+                className="mt-4 rounded-lg border border-red-500/50 bg-red-950/70 px-4 py-3 text-sm text-red-200"
+              >
+                <p className="font-bold">Product was not saved</p>
+                <p className="mt-1 whitespace-pre-wrap text-xs leading-relaxed">{errorMessage}</p>
+              </div>
+            )}
+
+            <form noValidate onSubmit={handleSaveModal} className="mt-6 space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {/* Name */}
                 <div className="sm:col-span-2">
@@ -1184,23 +1319,29 @@ export function AdminProducts() {
                   <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400 mb-2">
                     Product Image (Optional)
                   </label>
-                  {imagePreview && (
+                  {displayedImagePreview && (
                     <div className="mb-3 flex items-center gap-3">
                       <img
-                        src={imagePreview}
+                        src={displayedImagePreview}
                         alt="Product preview"
                         className="size-20 rounded-lg border border-neutral-700 bg-neutral-950 object-contain p-1"
                       />
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setImagePreview(null);
-                          setFormData((current) => ({ ...current, image_url: "" }));
-                        }}
-                        className="rounded-md border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:text-white"
-                      >
-                        Remove image
-                      </button>
+                      {imagePreview ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setImagePreview(null);
+                            setFormData((current) => ({ ...current, image_url: "" }));
+                          }}
+                          className="rounded-md border border-neutral-700 px-3 py-2 text-xs font-semibold text-neutral-300 hover:text-white"
+                        >
+                          Remove image
+                        </button>
+                      ) : (
+                        <span className="text-xs text-neutral-400">
+                          Automatically matched from the bundled tyre image by model name.
+                        </span>
+                      )}
                     </div>
                   )}
                   <div className="grid gap-3 sm:grid-cols-2">

@@ -1,5 +1,23 @@
 // Helper for resolving dynamic and uploaded assets in src/assets/ and public/
+import { getBrandModels } from "../data/tyreCatalogueTaxonomy";
+
 const assetModules = import.meta.glob<{ default: string }>("../assets/*", { eager: true });
+const imageAssets = Object.entries(assetModules)
+  .flatMap(([path, module]) => {
+    const fileName = path.split("/").pop() || "";
+    if (!/\.(avif|gif|jpe?g|png|webp)$/i.test(fileName) || typeof module?.default !== "string") {
+      return [];
+    }
+
+    return [{
+      normalizedName: normalizeAssetName(fileName.replace(/\.[^.]+$/, "")),
+      url: module.default,
+    }];
+  });
+
+function normalizeAssetName(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9]/g, "");
+}
 
 /**
  * Searches the bundled assets in `../assets/*` for an image matching any of the candidate names or patterns.
@@ -9,22 +27,41 @@ export function resolveAsset(candidates: string | string[], fallback: string): s
   const candidateList = Array.isArray(candidates) ? candidates : [candidates];
 
   for (const candidate of candidateList) {
-    // Normalization: lowercase, strip punctuation and spaces
-    const cleanCandidate = candidate.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const cleanCandidate = normalizeAssetName(candidate);
+    if (!cleanCandidate) continue;
 
-    for (const [path, mod] of Object.entries(assetModules)) {
-      const fileName = path.split("/").pop() || "";
-      const cleanFileName = fileName.toLowerCase().replace(/[^a-z0-9]/g, "");
+    const exactMatch = imageAssets.find((asset) => asset.normalizedName === cleanCandidate);
+    if (exactMatch) return exactMatch.url;
 
-      if (cleanFileName.includes(cleanCandidate) || cleanCandidate.includes(cleanFileName)) {
-        if (mod && mod.default) {
-          return mod.default;
-        }
-      }
-    }
+    const partialMatches = imageAssets.filter(
+      (asset) =>
+        asset.normalizedName.includes(cleanCandidate) ||
+        cleanCandidate.includes(asset.normalizedName)
+    );
+    const partialMatch =
+      partialMatches.find((asset) => asset.normalizedName.endsWith(cleanCandidate)) ||
+      partialMatches.find((asset) => asset.normalizedName.startsWith(cleanCandidate)) ||
+      partialMatches[0];
+    if (partialMatch) return partialMatch.url;
   }
 
   return fallback;
+}
+
+export function getTyreModelImage(
+  brand: string | null | undefined,
+  name: string | null | undefined,
+  fallback = ""
+): string {
+  if (!name?.trim()) return fallback;
+
+  const productName = normalizeAssetName(name);
+  const modelNames = getBrandModels(brand || "")
+    .filter((model) => productName.includes(normalizeAssetName(model)))
+    .sort((left, right) => normalizeAssetName(right).length - normalizeAssetName(left).length);
+  const modelImage = resolveAsset(modelNames, "");
+
+  return modelImage || resolveAsset(name, fallback);
 }
 
 /**

@@ -135,7 +135,7 @@ ON CONFLICT (user_id, role) DO NOTHING;`}
 
           <div className="mt-6 flex flex-col sm:flex-row gap-3">
             <button
-              onClick={() => checkAdminRole(user.id, user.email)}
+              onClick={() => checkAdminRole(user.id)}
               className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2.5 text-xs font-bold uppercase tracking-wider text-white hover:bg-primary-dark transition-all cursor-pointer"
             >
               <RefreshCw size={14} />

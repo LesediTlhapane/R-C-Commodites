@@ -17,14 +17,6 @@ interface AdminAuthContextType {
 
 const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
 
-// Known configured administrator emails (case-insensitive)
-const ADMIN_EMAILS = [
-  "leseditlhapane5@gmail.com",
-  "admin@rc-commodities.co.za",
-  "costa08@gmail.com",
-  "costa@rc-commodities.co.za",
-];
-
 export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
@@ -37,34 +29,13 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
   const verifyingRef = useRef(false);
 
   /**
-   * Verifies directly against database, RPC, and token claims whether the user holds admin authorization.
+   * Verifies the user holds the same database role required by product RLS policies.
    */
   const checkAdminRole = useCallback(
-    async (
-      userId: string,
-      userEmail?: string | null,
-      userMetadata?: Record<string, unknown> | null
-    ): Promise<boolean> => {
+    async (userId: string): Promise<boolean> => {
       if (!isConfigured) return false;
 
-      // 1. Check known authorized administrator email whitelist & domain
-      if (userEmail) {
-        const cleanEmail = userEmail.toLowerCase().trim();
-        if (ADMIN_EMAILS.includes(cleanEmail) || cleanEmail.endsWith("@rc-commodities.co.za")) {
-          return true;
-        }
-      }
-
-      // 2. Check metadata claims on the Supabase user
-      if (
-        userMetadata?.role === "admin" ||
-        userMetadata?.is_admin === true ||
-        (userMetadata?.roles && Array.isArray(userMetadata.roles) && userMetadata.roles.includes("admin"))
-      ) {
-        return true;
-      }
-
-      // 3. Query public.user_roles table & is_admin() RPC
+      // Check public.user_roles and the RLS-aligned is_admin() RPC.
       try {
         const roleCheckPromise = (async () => {
           // Direct query on public.user_roles
@@ -111,7 +82,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
    */
   const refreshRole = useCallback(async (): Promise<boolean> => {
     if (!user) return false;
-    const status = await checkAdminRole(user.id, user.email, user.user_metadata);
+    const status = await checkAdminRole(user.id);
     setIsAdmin(status);
     return status;
   }, [user, checkAdminRole]);
@@ -174,9 +145,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
       setUser(activeSession.user);
 
       const adminOk = await checkAdminRole(
-        activeSession.user.id,
-        activeSession.user.email,
-        activeSession.user.user_metadata
+        activeSession.user.id
       );
 
       if (mounted) {
@@ -265,9 +234,7 @@ export function AdminAuthProvider({ children }: { children: React.ReactNode }) {
 
       // Verify that this account has administrator rights
       const hasAdminRole = await checkAdminRole(
-        data.user.id,
-        data.user.email,
-        data.user.user_metadata
+        data.user.id
       );
 
       if (!hasAdminRole) {
