@@ -42,6 +42,7 @@ import {
   normalizeTyreCategory,
 } from "../../data/tyreCatalogueTaxonomy";
 import { getTyreModelImage } from "../../lib/assetHelper";
+import { supabase } from "../../lib/supabase";
 
 const normalizeCatalogueLabel = (value: string) => value.toLowerCase().replace(/[^a-z0-9]/g, "");
 
@@ -205,6 +206,28 @@ export function AdminProducts() {
     }
 
     try {
+      try {
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+        console.info("[ProductArchive] Authentication context", {
+          sessionExists: Boolean(session),
+          accessTokenPresent: Boolean(session?.access_token),
+          userId: session?.user.id ?? null,
+        });
+        if (sessionError) {
+          console.error("[ProductArchive] Failed to read authentication session", {
+            code: sessionError.code,
+            message: sessionError.message,
+          });
+        }
+      } catch (sessionError: unknown) {
+        console.error("[ProductArchive] Failed to read authentication session", {
+          sessionExists: false,
+          accessTokenPresent: false,
+          userId: null,
+          message: sessionError instanceof Error ? sessionError.message : String(sessionError),
+        });
+      }
+
       const archived = await updateProduct(product.id, { active: false });
       setProducts((current) => current.map((item) => (item.id === archived.id ? archived : item)));
       showSuccess(`"${product.name}" was unpublished and retained in product history.`);
@@ -1023,8 +1046,16 @@ export function AdminProducts() {
 
       {/* ADD / EDIT PRODUCT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="relative w-full max-w-2xl rounded-2xl border border-neutral-800 bg-neutral-900 p-6 sm:p-8 shadow-2xl animate-in zoom-in-95 duration-200">
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+          onClick={() => {
+            if (!saving) setIsModalOpen(false);
+          }}
+        >
+          <div
+            className="admin-modal-panel relative w-full max-w-xl rounded-2xl border border-neutral-800 bg-neutral-900 p-4 sm:p-5 shadow-2xl animate-in fade-in duration-150"
+            onClick={(event) => event.stopPropagation()}
+          >
             {/* Header */}
             <div className="flex items-center justify-between pb-4 border-b border-neutral-800">
               <div>
@@ -1403,11 +1434,11 @@ export function AdminProducts() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="change-quantity-modal-title"
-          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setIsQuantityModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-6 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-200 text-white"
+            className="admin-modal-panel relative w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 p-4 sm:p-5 shadow-2xl animate-in fade-in duration-150 text-white"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}

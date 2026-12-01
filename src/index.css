@@ -113,6 +113,18 @@
   button, input, select { font: inherit; }
 }
 
+.admin-modal-panel {
+  max-height: calc(100dvh - 2rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+@media (max-height: 600px) {
+  .admin-modal-panel {
+    max-height: calc(100dvh - 1rem);
+  }
+}
+
 .hero-particles {
   position: absolute;
   inset: 0;

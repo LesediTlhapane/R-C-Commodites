@@ -42,6 +42,7 @@ export function AdminLayout({ children, activePath }: AdminLayoutProps) {
     useAdminOrderNotification();
   const { navigate } = useRouter();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
 
   const handleNav = (path: string) => {
     navigate(path);
@@ -91,8 +92,12 @@ export function AdminLayout({ children, activePath }: AdminLayoutProps) {
 
       {/* SIDEBAR NAVIGATION (Desktop & Mobile Drawer) */}
       <aside
-        className={`fixed md:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 border-r border-neutral-800/90 bg-neutral-900/95 backdrop-blur-xl flex flex-col justify-between transition-transform duration-200 ease-in-out md:translate-x-0 ${
+        className={`fixed md:sticky top-0 left-0 z-50 h-screen w-72 shrink-0 border-r border-neutral-800/90 bg-neutral-900/95 backdrop-blur-xl flex flex-col justify-between transition-[width,transform] duration-200 ease-in-out ${
           mobileMenuOpen ? "translate-x-0" : "-translate-x-full"
+        } ${
+          sidebarCollapsed
+            ? "md:w-0 md:min-w-0 md:overflow-hidden md:border-r-0 md:-translate-x-full"
+            : "md:w-72 md:translate-x-0"
         }`}
       >
         {/* Top brand header */}
@@ -211,7 +216,7 @@ export function AdminLayout({ children, activePath }: AdminLayoutProps) {
       {/* MAIN CONTENT AREA */}
       <div className="flex-1 flex flex-col min-w-0 relative isolate">
         {/* Background Image with higher opacity and stylish motorsport black aesthetic */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-20 md:left-72 overflow-hidden bg-neutral-950">
+        <div aria-hidden="true" className={`pointer-events-none fixed inset-0 -z-20 overflow-hidden bg-neutral-950 ${sidebarCollapsed ? "md:left-0" : "md:left-72"}`}>
           <img
             src={adminBgAsset}
             alt=""
@@ -219,17 +224,29 @@ export function AdminLayout({ children, activePath }: AdminLayoutProps) {
           />
         </div>
         {/* Sleek black vignette overlays to ensure top-notch text readability while preserving image presence */}
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 md:left-72 bg-gradient-to-b from-neutral-950/80 via-neutral-950/65 to-neutral-950/90" />
-        <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 md:left-72 bg-radial-[at_top_right] from-transparent via-neutral-950/40 to-neutral-950/90" />
+        <div aria-hidden="true" className={`pointer-events-none fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950/80 via-neutral-950/65 to-neutral-950/90 ${sidebarCollapsed ? "md:left-0" : "md:left-72"}`} />
+        <div aria-hidden="true" className={`pointer-events-none fixed inset-0 -z-10 bg-radial-[at_top_right] from-transparent via-neutral-950/40 to-neutral-950/90 ${sidebarCollapsed ? "md:left-0" : "md:left-72"}`} />
 
         {/* Top desktop header banner */}
         <div className="hidden md:flex items-center justify-between px-8 py-4 border-b border-neutral-800/80 bg-neutral-950/60 backdrop-blur-sm sticky top-0 z-30">
-          <div className="flex items-center gap-3 text-xs">
-            <span className="text-neutral-500 uppercase tracking-wider">Admin</span>
-            <ChevronRight size={14} className="text-neutral-700" />
-            <span className="font-semibold text-white uppercase tracking-wider">
-              {navItems.find((n) => n.path === activePath)?.name || "Dashboard"}
-            </span>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={() => setSidebarCollapsed((collapsed) => !collapsed)}
+              className="grid size-9 place-items-center rounded-lg border border-neutral-800 bg-neutral-900/80 text-neutral-300 transition hover:border-neutral-700 hover:bg-neutral-800 hover:text-white"
+              aria-label={sidebarCollapsed ? "Expand admin menu" : "Collapse admin menu"}
+              aria-expanded={!sidebarCollapsed}
+              title={sidebarCollapsed ? "Expand menu" : "Collapse menu"}
+            >
+              <Menu size={17} />
+            </button>
+            <div className="flex items-center gap-3 text-xs">
+              <span className="text-neutral-500 uppercase tracking-wider">Admin</span>
+              <ChevronRight size={14} className="text-neutral-700" />
+              <span className="font-semibold text-white uppercase tracking-wider">
+                {navItems.find((n) => n.path === activePath)?.name || "Dashboard"}
+              </span>
+            </div>
           </div>
 
           <div className="flex items-center gap-4">

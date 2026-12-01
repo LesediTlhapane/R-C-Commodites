@@ -319,6 +319,15 @@ export async function updateProduct(
     .select();
 
   if (error) {
+    if (updates.active === false) {
+      console.error("[ProductArchive] Supabase update failed", {
+        code: error.code,
+        message: error.message,
+        details: error.details,
+        hint: error.hint,
+      });
+    }
+
     const details = error.details ? ` (${error.details})` : error.hint ? ` (${error.hint})` : "";
     throw new Error(`Failed to update product: ${error.message}${details}`);
   }

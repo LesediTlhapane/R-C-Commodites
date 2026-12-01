@@ -919,10 +919,18 @@ export function AdminAccessories() {
 
       {/* CREATE / EDIT MODAL */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl overflow-hidden animate-in zoom-in-95">
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/80 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4"
+          onClick={() => {
+            if (!saving) setIsModalOpen(false);
+          }}
+        >
+          <div
+            className="admin-modal-panel w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 shadow-2xl animate-in fade-in duration-150"
+            onClick={(event) => event.stopPropagation()}
+          >
             {/* Modal Header */}
-            <div className="flex items-center justify-between border-b border-neutral-800 px-6 py-4 bg-neutral-950">
+            <div className="flex items-center justify-between border-b border-neutral-800 px-4 py-3 bg-neutral-950">
               <div className="flex items-center gap-2">
                 <div className="size-8 rounded-lg bg-primary/20 border border-primary/30 grid place-items-center text-primary">
                   <Wrench size={16} />
@@ -943,7 +951,7 @@ export function AdminAccessories() {
             </div>
 
             {/* Modal Form */}
-            <form onSubmit={handleSaveAccessory} className="p-6 space-y-4">
+            <form onSubmit={handleSaveAccessory} className="p-4 sm:p-5 space-y-4">
               {/* Modal Error Alert Banner */}
               {modalError && (
                 <div className="rounded-xl border border-red-500/50 bg-red-950/90 p-3.5 text-xs text-red-200 flex items-start justify-between gap-2.5">
@@ -1292,11 +1300,11 @@ export function AdminAccessories() {
           role="dialog"
           aria-modal="true"
           aria-labelledby="change-acc-quantity-modal-title"
-          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200"
+          className="fixed inset-0 z-50 overflow-y-auto bg-neutral-950/85 backdrop-blur-md flex items-center justify-center p-2 sm:p-4 animate-in fade-in duration-150"
           onClick={() => setIsQuantityModalOpen(false)}
         >
           <div
-            className="relative w-full max-w-lg rounded-2xl border border-neutral-800 bg-neutral-900 p-6 sm:p-7 shadow-2xl animate-in zoom-in-95 duration-200 text-white"
+            className="admin-modal-panel relative w-full max-w-md rounded-2xl border border-neutral-800 bg-neutral-900 p-4 sm:p-5 shadow-2xl animate-in fade-in duration-150 text-white"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Modal Header */}
@@ -1465,8 +1473,14 @@ export function AdminAccessories() {
 
       {/* DELETE CONFIRMATION MODAL */}
       {itemToDelete && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-xs animate-in fade-in">
-          <div className="w-full max-w-md rounded-2xl border border-red-500/30 bg-neutral-900 p-6 shadow-2xl space-y-4">
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center p-2 sm:p-4 bg-black/80 backdrop-blur-xs animate-in fade-in"
+          onClick={() => setItemToDelete(null)}
+        >
+          <div
+            className="admin-modal-panel w-full max-w-sm rounded-2xl border border-red-500/30 bg-neutral-900 p-4 shadow-2xl space-y-4"
+            onClick={(event) => event.stopPropagation()}
+          >
             <div className="flex items-center gap-3">
               <div className="size-12 rounded-xl bg-red-950/80 border border-red-800/80 flex items-center justify-center text-red-400 shrink-0">
                 <Trash2 size={24} />
