@@ -366,7 +366,7 @@ export async function generateInvoicePdf(
 
   doc.setFontSize(7.5);
   doc.setTextColor(textMuted[0], textMuted[1], textMuted[2]);
-  doc.text("R&C Commodities — Motorcycle Tyres, Workshop Logistics & Paddock Gear", margin, footerY);
+  doc.text("R&C Commodities — Motorcycle Tyres", margin, footerY);
   doc.text(
     isVatRegistered ? "Tax Invoice · Retain for records" : " Invoice / Proof of Payment",
     pageWidth - margin,
