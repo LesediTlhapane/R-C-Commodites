@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Phone, Mail, MapPin, Clock3, Sparkles, Maximize2, X, ExternalLink, Navigation, Lock } from "lucide-react";
 import logoAsset from "../assets/rc-logo.png";
-import vredesteinLogoAsset from "../assets/vredestein-logo.png";
 import superbikeAsset from "../assets/4441b341551467148ef7784290a470fd.jpg";
 import { resolveAsset } from "../lib/assetHelper";
 import { Link } from "../lib/router";
@@ -45,20 +44,21 @@ export function Footer() {
                 className="h-14 w-auto object-contain"
               />
               <div className="h-8 w-px bg-neutral-800 hidden sm:block" />
-              <div className="rounded-lg bg-neutral-900/90 border border-neutral-800 px-3 py-1.5 flex items-center">
-                <img
-                  src={vredesteinLogoAsset}
-                  alt="Vredestein Tyres Official Logo"
-                  className="h-8 w-auto object-contain brightness-110"
-                />
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-neutral-800 bg-neutral-900/90 px-3 py-2 text-[10px] font-semibold text-neutral-200">
+                <span>Vredestein</span>
+                <span aria-hidden="true" className="text-primary">·</span>
+                <span>Pirelli</span>
+                <span aria-hidden="true" className="text-primary">·</span>
+                <span>Metzeler</span>
+                <span aria-hidden="true" className="text-primary">·</span>
+                <span>Kenda</span>
               </div>
             </div>
             <p className="mt-4 max-w-sm text-sm leading-6 text-neutral-400">
-              R&amp;C Commodities — Premier distributor of Vredestein Centauro NS and ST
-              superbike motorcycle tyres and motorcycle accessories in Selby, Johannesburg.
+              R&amp;C Commodities supplies motorcycle tyres from Vredestein, Pirelli, Metzeler and Kenda, with professional fitment in Selby, Johannesburg.
             </p>
             <div className="mt-4 flex items-center gap-2 text-xs text-amber-400 font-semibold uppercase tracking-wider">
-              <Sparkles size={14} /> Direct Importer Pricing · Selby Fitting
+              <Sparkles size={14} /> Four-brand range · Selby fitting
             </div>
           </div>
 
@@ -194,7 +194,7 @@ export function Footer() {
               <span>Admin Portal</span>
             </Link>
           </div>
-          <span>Official South African importer of Vredestein Centauro Super Sport &amp; Sport Touring motorcycle tyres.</span>
+          <span>Official South African importer of Vredestein Centauro tyres, with Pirelli, Metzeler and Kenda ranges also available.</span>
         </div>
       </div>
 

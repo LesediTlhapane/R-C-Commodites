@@ -5,6 +5,8 @@ import tyreMacroAsset from "../assets/0203d32f4212b2e0b2a9df4b0f0db2f3.jpg";
 import superbikeAsset from "../assets/01ecd86a0585bbcc8e8bb93c9de047f7.jpg";
 import moodyBikeAsset from "../assets/4298f1d6724ee05cbb8ca427a0471e9c.jpg";
 import impossibleViewAsset from "../assets/impossibleview.png";
+import pirelliPerformanceAsset from "../assets/pr1.jpg";
+import tyreTreadMacroAsset from "../assets/p1.jpg";
 import { resolveAsset } from "../lib/assetHelper";
 
 interface PerformanceGalleryProps {
@@ -17,9 +19,7 @@ export function PerformanceGallery({ onScrollToTyres }: PerformanceGalleryProps)
 
   const card1Img = resolveAsset(["cf1351f6", "cf13", "nissin", "front"], riderTrackAsset);
   const card2Img = resolveAsset(["IMG_4940", "IMG4940", "4940"], tyreMacroAsset);
-  const card3Img = resolveAsset(["4441b341", "4441", "ducati", "stand"], superbikeAsset);
   const card4Img = resolveAsset(["13cc2253", "13cc", "swingarm", "chain"], moodyBikeAsset);
-  const card5Img = resolveAsset(["e086514c", "e086", "exhaust"], riderTrackAsset);
   const card6Img = resolveAsset(["IMG_4939", "IMG4939", "4939", "tarmac"], superbikeAsset);
   const galleryBgPhoto = resolveAsset(
     ["impossibleview", "impossible view", "impossible"],
@@ -41,8 +41,8 @@ export function PerformanceGallery({ onScrollToTyres }: PerformanceGalleryProps)
       id: "tread",
       category: "tech" as const,
       img: card2Img,
-      alt: "Vredestein Centauro tread sipe pattern and silica compound macro",
-      badge: "Dutch Siping",
+      alt: "Motorcycle tyre tread and siping close-up",
+      badge: "Tread Siping",
       badgeColor: "text-primary",
       title: "High-Silica Tread Matrix",
       description: "Engineered groove angles evacuate surface water rapidly for uncompromised wet weather safety.",
@@ -50,12 +50,12 @@ export function PerformanceGallery({ onScrollToTyres }: PerformanceGalleryProps)
     {
       id: "superbike",
       category: "track" as const,
-      img: card3Img,
-      alt: "High performance superbike fitted with Centauro performance tyres",
-      badge: "Superbike Spec",
+      img: pirelliPerformanceAsset,
+      alt: "Pirelli Diablo Rosso Sport tyre on a motorcycle",
+      badge: "Pirelli Rosso",
       badgeColor: "text-amber-400",
-      title: "Chassis & Belt Harmony",
-      description: "Zero-degree steel belt cords eliminate tyre growth at 200+ km/h for laser-true tracking.",
+      title: "Pirelli Sport Tyre",
+      description: "A branded Pirelli Diablo Rosso Sport tyre close-up adds a road-sport view to the range.",
     },
     {
       id: "swingarm",
@@ -70,12 +70,12 @@ export function PerformanceGallery({ onScrollToTyres }: PerformanceGalleryProps)
     {
       id: "thermal",
       category: "tech" as const,
-      img: card5Img,
-      alt: "Motorcycle tyre heat dissipation and scrubbed surface",
-      badge: "Thermal Endurance",
+      img: tyreTreadMacroAsset,
+      alt: "Dark macro photograph of motorcycle tyre tread",
+      badge: "Tread & Compound",
       badgeColor: "text-amber-400",
-      title: "Even Shoulder Wear",
-      description: "Advanced silica compounds resist thermal degradation even under aggressive acceleration.",
+      title: "Performance Tread Detail",
+      description: "A close look at tread texture and compound surfaces, without assigning it to a specific manufacturer.",
     },
     {
       id: "apex",

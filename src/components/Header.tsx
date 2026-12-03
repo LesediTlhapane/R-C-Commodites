@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Phone, Search, ShoppingBag, Menu, X, ArrowRight } from "lucide-react";
 import logoAsset from "../assets/rc-logo.png";
-import vredesteinLogoAsset from "../assets/vredestein-logo.png";
 import { tyreProducts as fallbackProducts, tyreCombos as fallbackCombos } from "../data/products";
 import type { TyreProduct, TyreCombo } from "../types";
 
@@ -153,20 +152,16 @@ export function Header({
                 <span className="font-extrabold tracking-[0.15em] text-white">COMMODITIES</span>
               </span>
               <span className="block text-[8.5px] sm:text-[9.5px] lg:text-[10px] uppercase tracking-[0.2em] text-neutral-400 font-semibold mt-1 leading-tight">
-                PREMIUM MOTORCYCLE TYRES &amp; ACCESSORIES
+                FOUR TYRE BRANDS · PROFESSIONAL FITMENT
               </span>
             </div>
-            {/* Vredestein Partner Logo Badge */}
+            {/* Compact brand list */}
             <div className="hidden xl:flex items-center pl-3.5 border-l border-neutral-800">
-              <div className="flex items-center gap-2 rounded-lg bg-neutral-900/80 border border-neutral-800 px-2.5 py-1.5">
-                <span className="text-[8.5px] font-bold uppercase tracking-[0.15em] text-neutral-400 leading-tight">
-                  Official<br />Partner
-                </span>
-                <img
-                  src={vredesteinLogoAsset}
-                  alt="Vredestein Tyres"
-                  className="h-6 w-auto object-contain brightness-110"
-                />
+              <div className="grid grid-cols-2 gap-x-2 gap-y-1 rounded-lg border border-neutral-800 bg-neutral-900/80 px-2.5 py-2 text-[8px] font-bold uppercase tracking-wider text-neutral-300">
+                <span>Vredestein</span>
+                <span>Pirelli</span>
+                <span>Metzeler</span>
+                <span>Kenda</span>
               </div>
             </div>
           </div>
@@ -389,16 +384,14 @@ export function Header({
                 </a>
             </div>
 
-            {/* Mobile Official Vredestein Lockup */}
-            <div className="pt-3 pb-1 border-t border-neutral-800/80 flex items-center justify-between px-2">
+            {/* Mobile brand list */}
+            <div className="pt-3 pb-1 border-t border-neutral-800/80 flex items-center justify-between gap-3 px-2">
               <span className="text-[10px] uppercase tracking-wider text-neutral-400 font-medium">
-                Official Vredestein Importer
+                Tyre brands
               </span>
-              <img
-                src={vredesteinLogoAsset}
-                alt="Vredestein Tyres"
-                className="h-6 w-auto object-contain brightness-110"
-              />
+              <span className="text-right text-[10px] font-semibold text-neutral-200">
+                Vredestein · Pirelli · Metzeler · Kenda
+              </span>
             </div>
           </nav>
         )}

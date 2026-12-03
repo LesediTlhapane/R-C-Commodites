@@ -6,20 +6,34 @@ import { PERFORMANCE_EASE, TACTILE_EASE } from "../lib/motionTokens";
 
 import logoAsset from "../assets/rc-logo.png";
 import vredesteinLogoAsset from "../assets/vredestein-logo.png";
+import pirelliLogoAsset from "../assets/pirelli logo.jpg";
+import metzelerLogoAsset from "../assets/Screenshot 2026-12-03 151343.png";
+import kendaLogoAsset from "../assets/kenda.jpg";
 import tyre2Asset from "../assets/tyre2.jpg";
 import superbikeAsset from "../assets/01ecd86a0585bbcc8e8bb93c9de047f7.jpg";
 import tyreMacroAsset from "../assets/0203d32f4212b2e0b2a9df4b0f0db2f3.jpg";
 import riderTrackAsset from "../assets/a2e33fb2f4a33ac97cd10c97f2d215ed.jpg";
+import pirelliPromotionalAsset from "../assets/pr1.jpg";
+import pirelliRossoIITreadAsset from "../assets/prd.jpg";
+import pirelliRossoTyreAsset from "../assets/ros.jpg";
+import tyreTreadMacroAsset from "../assets/p1.jpg";
 import { resolveAsset } from "../lib/assetHelper";
 
 interface HeroProps {
   onScrollTo: (id: string) => void;
 }
 
+const tyreBrands = [
+  { name: "Vredestein", logo: vredesteinLogoAsset },
+  { name: "Pirelli", logo: pirelliLogoAsset },
+  { name: "Metzeler", logo: metzelerLogoAsset },
+  { name: "Kenda", logo: kendaLogoAsset },
+];
+
 const heroMediaItems = [
   {
     src: resolveAsset(["cf1351f6", "cf13", "cornering"], riderTrackAsset),
-    alt: "Superbike knee-down track cornering on Vredestein Centauro tyres",
+    alt: "Superbike knee-down track cornering",
     label: "Cornering Grip",
     badge: "Track Attack",
     aspect: "object-cover",
@@ -27,19 +41,43 @@ const heroMediaItems = [
   },
   {
     src: vredesteinLogoAsset,
-    alt: "Vredestein official logo - Dutch European Tyre Engineering Since 1909",
+    alt: "Vredestein logo",
     label: "Vredestein",
-    badge: "Official Brand",
+    badge: "Since 1909",
     aspect: "object-contain p-8 sm:p-12 bg-neutral-950",
     caption: "Vredestein · European Premium Motorcycle Tyre Engineering Since 1909",
   },
   {
+    src: pirelliPromotionalAsset,
+    alt: "Pirelli motorcycle tyre promotional image",
+    label: "Pirelli Performance",
+    badge: "Pirelli",
+    aspect: "object-cover",
+    caption: "Pirelli motorcycle tyre performance",
+  },
+  {
+    src: pirelliRossoIITreadAsset,
+    alt: "Close-up of a Pirelli Rosso II motorcycle tyre",
+    label: "Pirelli Rosso II",
+    badge: "Sport Tread",
+    aspect: "object-cover",
+    caption: "Close-up of Pirelli Rosso II tread and sidewall",
+  },
+  {
+    src: pirelliRossoTyreAsset,
+    alt: "Pirelli Diablo Rosso motorcycle tyre",
+    label: "Diablo Rosso",
+    badge: "Pirelli",
+    aspect: "object-cover",
+    caption: "Pirelli Diablo Rosso motorcycle tyre",
+  },
+  {
     src: logoAsset,
-    alt: "R&C Commodities official logo - Vredestein Motorcycle Tyre Importer",
+    alt: "R&C Commodities logo",
     label: "R&C Commodities",
-    badge: "Official Importer",
+    badge: "Local Supply & Fitment",
     aspect: "object-contain p-8 sm:p-12 bg-neutral-950",
-    caption: "R&C Commodities · Direct Vredestein Motorcycle Tyre Distributor (Selby, JHB)",
+    caption: "R&C Commodities · Motorcycle tyre supply & fitting in Selby, Johannesburg",
   },
   {
     src: resolveAsset(["IMG_4936", "IMG4936", "4936", "warehouse"], tyre2Asset),
@@ -51,15 +89,23 @@ const heroMediaItems = [
   },
   {
     src: resolveAsset(["IMG_4940", "IMG4940", "4940"], tyreMacroAsset),
-    alt: "Macro close-up of Vredestein Centauro tread sipes and silica compound",
+    alt: "Macro close-up of motorcycle tyre tread and siping",
     label: "Tread Siping",
-    badge: "Dutch R&D",
+    badge: "Tread Detail",
     aspect: "object-cover",
-    caption: "Full-Silica Polymer Matrix & Water Evacuation Sipes",
+    caption: "Tread patterns made for grip and confident water evacuation",
+  },
+  {
+    src: tyreTreadMacroAsset,
+    alt: "Dark macro photograph of motorcycle tyre tread",
+    label: "Tread Detail",
+    badge: "Performance",
+    aspect: "object-cover",
+    caption: "A close look at motorcycle tyre tread and compound texture",
   },
   {
     src: resolveAsset(["4441b341", "4441", "ducati", "superbike"], superbikeAsset),
-    alt: "High-performance superbike fitted with Centauro tyres ready for the road",
+    alt: "High-performance superbike ready for the road",
     label: "Superbike Stance",
     badge: "Ready to Fit",
     aspect: "object-cover",
@@ -98,15 +144,25 @@ export function Hero({ onScrollTo }: HeroProps) {
             >
               <div className="inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3.5 py-1.5 text-xs sm:text-[13px] font-bold uppercase tracking-[0.16em] text-foreground-muted shadow-xs">
                 <span className="size-2 rounded-full bg-primary animate-pulse" />
-                Made in the Netherlands · Since 1909
+                Four established tyre brands
               </div>
-              <div className="inline-flex items-center gap-2.5 rounded-xl border border-neutral-800 bg-neutral-950 px-3.5 py-1.5 shadow-md">
-                <span className="text-[11px] sm:text-xs font-bold uppercase tracking-wider text-neutral-300">Official</span>
-                <img
-                  src={vredesteinLogoAsset}
-                  alt="Vredestein"
-                  className="h-6 sm:h-6.5 w-auto object-contain brightness-115"
-                />
+              <div className="grid w-full max-w-xl grid-cols-4 gap-2 sm:w-auto">
+                {tyreBrands.map((brand) => (
+                  <div
+                    key={brand.name}
+                    className="flex min-w-0 flex-col items-center justify-center gap-1 rounded-lg border border-neutral-800 bg-neutral-950 px-2 py-1.5 shadow-md"
+                  >
+                    <img
+                      src={brand.logo}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-6 w-full object-contain"
+                    />
+                    <span className="text-[9px] font-bold uppercase tracking-wide text-neutral-300">
+                      {brand.name}
+                    </span>
+                  </div>
+                ))}
               </div>
             </motion.div>
 
@@ -117,7 +173,7 @@ export function Hero({ onScrollTo }: HeroProps) {
               transition={{ duration: 0.6, delay: 0.18, ease: PERFORMANCE_EASE }}
               className="mt-2 max-w-xl text-base sm:text-lg leading-relaxed text-foreground-muted"
             >
-              Official South African distributor of genuine <strong className="text-foreground font-bold">Vredestein Centauro NS</strong> (Super Sport) and <strong className="text-foreground font-bold">Centauro ST</strong> (Sport Touring) motorcycle tyres. Zero-degree steel belt engineering delivering supreme grip, high mileage, and unshakable stability.
+              Explore motorcycle tyres from <strong className="text-foreground font-bold">Vredestein, Pirelli, Metzeler and Kenda</strong>, with professional supply and fitment from Selby, Johannesburg. Discover Vredestein Centauro ST and NS alongside a broader choice for sport, touring and adventure riding.
             </motion.p>
 
             {/* Stage 4: Quick Action CTA Buttons */}
@@ -279,9 +335,9 @@ export function Hero({ onScrollTo }: HeroProps) {
             <div className="rounded-xl border border-border bg-card p-3.5 shadow-xs flex items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-2">
                 <span className="inline-block rounded bg-amber-400 px-2 py-0.5 text-[10px] font-black uppercase text-neutral-950">
-                  Vredestein Centauro
+                  Four tyre brands
                 </span>
-                <span className="font-bold text-foreground">Dutch Engineering</span>
+                <span className="font-bold text-foreground">Supply &amp; fitment</span>
               </div>
               <div className="text-right">
                 <span className="font-display font-bold text-primary mr-2">ST from R1,350</span>

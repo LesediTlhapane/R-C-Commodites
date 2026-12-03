@@ -3,7 +3,18 @@ import { motion } from "motion/react";
 import type { Range } from "../types";
 import nsAsset from "../assets/centauroNS.jpg";
 import stAsset from "../assets/centauroST.png";
+import vredesteinLogoAsset from "../assets/vredestein-logo.png";
+import pirelliLogoAsset from "../assets/pirelli logo.jpg";
+import metzelerLogoAsset from "../assets/Screenshot 2026-12-03 151343.png";
+import kendaLogoAsset from "../assets/kenda.jpg";
 import { PERFORMANCE_EASE, TACTILE_EASE } from "../lib/motionTokens";
+
+const tyreBrands = [
+  { name: "Vredestein", logo: vredesteinLogoAsset },
+  { name: "Pirelli", logo: pirelliLogoAsset },
+  { name: "Metzeler", logo: metzelerLogoAsset },
+  { name: "Kenda", logo: kendaLogoAsset },
+];
 
 interface FeaturedRangesProps {
   onSelectRange: (range: Range) => void;
@@ -191,7 +202,39 @@ export function FeaturedRanges({ onSelectRange, onScrollToTyres }: FeaturedRange
           </div>
         </motion.div>
       </div>
+
+      <div className="mt-10 border-t border-border pt-7">
+        <div className="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-[0.2em] text-primary">
+              Available brands
+            </span>
+            <p className="mt-1 text-sm text-foreground-muted">
+              Four established names across sport, touring and adventure riding.
+            </p>
+          </div>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4 sm:gap-4">
+          {tyreBrands.map((brand) => (
+            <div
+              key={brand.name}
+              className="group flex min-h-24 flex-col items-center justify-center gap-2 rounded-xl border border-border bg-card/90 px-4 py-3 transition-colors hover:border-primary/60 hover:bg-card"
+            >
+              <div className="flex h-12 w-full items-center justify-center overflow-hidden">
+                <img
+                  src={brand.logo}
+                  alt=""
+                  aria-hidden="true"
+                  className={`h-10 w-full object-contain transition-transform duration-300 group-hover:scale-105 ${
+                    brand.name === "Metzeler" ? "scale-[2.2] group-hover:scale-[2.3]" : ""
+                  }`}
+                />
+              </div>
+              <span className="text-xs font-bold tracking-wide text-foreground">{brand.name}</span>
+            </div>
+          ))}
+        </div>
+      </div>
     </section>
   );
 }
-
